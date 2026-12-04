@@ -61,11 +61,9 @@ def forward_check(
         arrival = current_time + dist[current_node][k]
         l_k, u_k = windows[k]
 
-        # شرط اول: مشتری k باید مستقیماً قابل‌دسترس باشد
         if arrival > u_k + 1e-9:
             return False
 
-        # شرط دوم: پس از رفتن به k، بازگشت به دپو باید ممکن باشد
         time_at_k = max(l_k, arrival)
         if time_at_k + dist[k][0] > u_0 + 1e-9:
             return False
@@ -116,7 +114,6 @@ def order_candidates_mrv(
             slack = u_k - time_at_k
             candidates.append((slack, dist[current_node][k], u_k, k))
 
-    # مرتب‌سازی صعودی بر اساس slack، سپس فاصله، سپس due date
     candidates.sort(key=lambda x: (x[0], x[1], x[2]))
     return [k for _, _, _, k in candidates]
     # =========================================================================
@@ -175,19 +172,16 @@ def solve_csp_backtracking(
     timed_out = [False]
 
     def backtrack(current_node: int, current_time: float) -> bool:
-        # بررسی اتمام بودجه زمانی CPU
         if time.process_time() - start_time >= time_limit:
             timed_out[0] = True
             return False
 
-        # حالت پایه: همه مشتریان بازدید شده‌اند
         if not unvisited:
             if current_time + dist[current_node][0] <= u_0 + 1e-9:
                 tour.append(0)
                 return True
             return False
 
-        # تولید نامزدها بر اساس MRV یا ترتیب ساده
         if use_mrv:
             candidates = order_candidates_mrv(instance, current_node, current_time, unvisited)
         else:
@@ -197,7 +191,6 @@ def solve_csp_backtracking(
                     candidates.append(k)
             candidates.sort()
 
-        # بررسی بازگشتی نامزدها
         for nxt in candidates:
             if timed_out[0]:
                 return False
@@ -209,7 +202,6 @@ def solve_csp_backtracking(
             unvisited.discard(nxt)
             tour.append(nxt)
 
-            # اعمال Forward Checking قبل از بازگشت
             if use_fc:
                 fc_ok = forward_check(instance, nxt, next_time, unvisited)
             else:
@@ -218,7 +210,6 @@ def solve_csp_backtracking(
             if fc_ok and backtrack(nxt, next_time):
                 return True
 
-            # عقب‌گرد
             tour.pop()
             unvisited.add(nxt)
 
